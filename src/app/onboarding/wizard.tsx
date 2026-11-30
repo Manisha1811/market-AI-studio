@@ -428,6 +428,7 @@ function Shell({ step, onStepClick, children, cancelHref }: { step: number; onSt
               <button
                 type="button" disabled={!onStepClick || i > step} onClick={() => onStepClick?.(i)}
                 aria-current={i === step ? "step" : undefined}
+                aria-label={`Step ${i + 1}: ${s.title}`}
                 className="group w-full text-left disabled:cursor-default"
               >
                 <span className={cn("block h-1.5 rounded-full transition-colors", i <= step ? "bg-brand" : "bg-surface-2")} />

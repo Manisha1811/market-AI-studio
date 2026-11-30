@@ -5,7 +5,7 @@ import { Logo } from "./logo";
 export function SetupRequired() {
   return (
     <div className="flex min-h-screen flex-col px-5 py-6 sm:px-10">
-      <Logo />
+      <header><Logo /></header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center py-10">
         <div className="rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-warning-soft text-warning"><Database className="h-5 w-5" /></span>

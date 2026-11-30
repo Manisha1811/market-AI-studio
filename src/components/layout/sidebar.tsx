@@ -60,7 +60,7 @@ export type BusinessSummary = {
 export function Sidebar({ business }: { business: BusinessSummary }) {
   return (
     <div className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block">
-      <aside className="sticky top-0 flex h-screen flex-col">
+      <aside aria-label="Sidebar" className="sticky top-0 flex h-screen flex-col">
         <div className="px-6 py-5"><Logo /></div>
         <SidebarNav />
         <BusinessChip business={business} />

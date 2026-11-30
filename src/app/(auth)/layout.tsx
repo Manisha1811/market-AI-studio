@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
       <div className="flex flex-col px-5 py-6 sm:px-10">
-        <Logo />
+        <header><Logo /></header>
         <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</main>
       </div>
       <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand to-[#2a1a63] p-12 text-white lg:flex lg:flex-col lg:justify-end">

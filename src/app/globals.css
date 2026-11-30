@@ -14,17 +14,17 @@
   --border: 230 225 218;
   --ink: 24 20 37;
   --muted: 98 92 112;
-  --subtle: 150 144 160;
+  --subtle: 110 104 128;
 
   --brand: 92 61 201;
   --brand-soft: 238 233 252;
   --brand-ink: 255 255 255;
-  --accent: 224 122 41;
+  --accent: 166 82 24;
   --accent-soft: 253 238 224;
 
-  --success: 22 128 84;   --success-soft: 222 245 233;
-  --warning: 180 110 0;   --warning-soft: 254 243 214;
-  --danger: 200 45 60;    --danger-soft: 253 228 231;
+  --success: 14 110 70;   --success-soft: 222 245 233;
+  --warning: 138 83 0;    --warning-soft: 254 243 214;
+  --danger: 176 32 45;    --danger-soft: 253 228 231;
   --info: 30 105 190;     --info-soft: 224 238 253;
 
   color-scheme: light;
@@ -38,8 +38,8 @@
     --border: 50 46 64;
     --ink: 240 237 246;
     --muted: 172 166 186;
-    --subtle: 120 114 136;
-    --brand: 150 124 245;
+    --subtle: 156 150 174;
+    --brand: 169 150 250;
     --brand-soft: 44 36 76;
     --brand-ink: 17 15 24;
     --accent: 240 150 80;

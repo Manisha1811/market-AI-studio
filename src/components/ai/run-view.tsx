@@ -275,7 +275,7 @@ function ReelCard({ reel, editId, canEdit }: { reel: Reel; editId?: string; canE
       </div>
       <h3 className="font-semibold">{reel.title}</h3>
       <p className="mt-1 text-sm"><span className="font-medium">Hook:</span> {reel.hook}</p>
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label={`Scenes for ${reel.title}`}>
         <table className="w-full min-w-[520px] text-left text-sm">
           <thead className="text-xs uppercase tracking-[0.08em] text-subtle">
             <tr><th className="py-1.5 pr-3 font-semibold">Time</th><th className="py-1.5 pr-3 font-semibold">Shot</th><th className="py-1.5 pr-3 font-semibold">Camera</th><th className="py-1.5 font-semibold">On-screen text</th></tr>

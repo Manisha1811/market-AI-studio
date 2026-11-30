@@ -11,7 +11,7 @@ export default function ResetPasswordPage() {
   const e = state.errors ?? {};
   return (
     <div className="flex min-h-screen flex-col px-5 py-6 sm:px-10">
-      <Logo />
+      <header><Logo /></header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center space-y-6 py-10">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight">Choose a new password</h1>
