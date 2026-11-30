@@ -118,3 +118,31 @@ Objective: ${plan.objective}
 
 Suggest exactly ${count} offer ideas that fit this business and goal. Use placeholders like [price] or [x]% instead of inventing numbers. Explain why each would work and how to promote it.`;
 }
+
+/** Rewrite one existing item following the owner's instruction. */
+export function regeneratePrompt(c: BrandContext, kind: "post" | "reel", current: unknown, instruction: string, platform: string) {
+  return `${brandBlock(c)}
+
+<current_${kind}>
+${JSON.stringify(current)}
+</current_${kind}>
+
+<owner_instruction>
+${instruction}
+</owner_instruction>
+
+Rewrite this ${kind === "post" ? `${platform} post` : "Reel script"} following the owner's instruction. Keep the same day${kind === "post" ? ", platform and content type" : ""} unless the instruction asks otherwise, keep everything that already works, and follow all the honesty rules. Return exactly 1 ${kind === "post" ? "post" : "Reel"}.`;
+}
+
+/** Create posts directly from the Content Studio form. */
+export function studioPrompt(c: BrandContext, input: { topic: string; platforms: string[]; contentType: string; count: number; notes: string }, date: string) {
+  return `${brandBlock(c)}
+
+<owner_request>
+${input.topic}
+</owner_request>
+${input.notes ? `\n<extra_notes>\n${input.notes}\n</extra_notes>\n` : ""}
+Today's date: ${date}.
+
+Write exactly ${input.count} ${input.contentType.replace(/_/g, " ")} post${input.count === 1 ? "" : "s"} about the request above, for ${input.platforms.join(" and ")} (spread them across those platforms). Use day 1 for all of them. Make each one a genuinely different angle. Each post needs a headline, main body, a ready-to-paste caption formatted for its platform, a call to action, 5-12 hashtags, a visual suggestion (prefer the owner's own photos) and a short design brief.`;
+}

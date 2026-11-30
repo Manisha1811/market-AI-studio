@@ -3,7 +3,7 @@
 Your personal AI marketing manager for restaurants, cafés, hotels and resorts.
 
 - Architecture and phase plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- Status: **Phases 1–4 complete** (design system, dashboard, accounts, onboarding, Brand Profile, multiple businesses, AI marketing engine with review & approval)
+- Status: **Phases 1–5 complete** (design system, dashboard, accounts, onboarding, Brand Profile, multiple businesses, AI marketing engine with review & approval, Content Studio)
 
 ## Run locally
 

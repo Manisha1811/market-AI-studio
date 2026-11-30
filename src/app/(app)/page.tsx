@@ -39,23 +39,17 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 /** Real counts only: requests waiting for review and content the AI has actually produced. */
 async function getPipeline(businessId: string): Promise<PipelineData> {
   const supabase = await createClient();
-  const [{ data: pending }, { data: steps }] = await Promise.all([
+  const [{ data: pending }, { count: posts }, { count: reels }, { data: recent }] = await Promise.all([
     supabase.from("ai_requests").select("id, title, prompt").eq("business_id", businessId).eq("status", "needs_review").order("created_at", { ascending: false }).limit(10),
-    supabase.from("ai_steps").select("request_id, kind, output").eq("business_id", businessId).in("kind", ["posts", "reels"]).eq("status", "completed").limit(200),
+    supabase.from("content_items").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("kind", "post"),
+    supabase.from("content_items").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("kind", "reel"),
+    supabase.from("content_items").select("id, kind, data").eq("business_id", businessId).order("updated_at", { ascending: false }).limit(4),
   ]);
-  let posts = 0, reels = 0;
-  const ids = new Set<string>();
-  for (const s of steps ?? []) {
-    const o = s.output as { posts?: unknown[]; reels?: unknown[] } | null;
-    posts += o?.posts?.length ?? 0;
-    reels += o?.reels?.length ?? 0;
-    ids.add(s.request_id);
-  }
-  const { data: reqs } = ids.size
-    ? await supabase.from("ai_requests").select("id, title, prompt").in("id", [...ids]).order("created_at", { ascending: false }).limit(4)
-    : { data: [] as { id: string; title: string | null; prompt: string }[] };
   return {
     pending: (pending ?? []).map((r) => ({ id: r.id, title: r.title || r.prompt })),
-    generated: { posts, reels, requests: (reqs ?? []).map((r) => ({ id: r.id, title: r.title || r.prompt })) },
+    generated: {
+      posts: posts ?? 0, reels: reels ?? 0,
+      requests: (recent ?? []).map((r) => ({ id: r.id, title: (r.data as { headline?: string; title?: string }).headline ?? (r.data as { title?: string }).title ?? "Untitled" })),
+    },
   };
 }

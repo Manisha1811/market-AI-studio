@@ -20,11 +20,13 @@ export type StepView = {
   output: unknown; error: string | null; review_status: string; attempts: number;
 };
 type Req = { id: string; prompt: string; status: string; summary: string | null };
+/** Latest (possibly edited) version of each post / Reel, keyed by "stepId:index". */
+export type Library = Record<string, { id: string; data: unknown; status: string }>;
 
 const ACTIVE = ["queued", "running"];
 
-export function RunView({ request, steps, canEdit, aiConfigured }: {
-  request: Req; steps: StepView[]; canEdit: boolean; aiConfigured: boolean;
+export function RunView({ request, steps, canEdit, aiConfigured, library = {} }: {
+  request: Req; steps: StepView[]; canEdit: boolean; aiConfigured: boolean; library?: Library;
 }) {
   const router = useRouter();
   const active = ACTIVE.includes(request.status);
@@ -99,7 +101,7 @@ export function RunView({ request, steps, canEdit, aiConfigured }: {
         )}
 
         {results.map((s) => (
-          <ResultSection key={s.id} step={s} requestId={request.id} canEdit={canEdit} steps={steps} />
+          <ResultSection key={s.id} step={s} requestId={request.id} canEdit={canEdit} steps={steps} library={library} />
         ))}
       </div>
 
@@ -165,7 +167,8 @@ const SECTION: Record<string, { title: string; icon: ReactNode }> = {
   calendar: { title: "Content calendar", icon: <CalendarDays className="h-4 w-4" /> },
 };
 
-function ResultSection({ step, requestId, canEdit, steps }: { step: StepView; requestId: string; canEdit: boolean; steps: StepView[] }) {
+function ResultSection({ step, requestId, canEdit, steps, library }: { step: StepView; requestId: string; canEdit: boolean; steps: StepView[]; library: Library }) {
+  const lib = (i: number) => library[`${step.id}:${i}`];
   const router = useRouter();
   const [pending, start] = useTransition();
   const meta = SECTION[step.kind];
@@ -187,8 +190,8 @@ function ResultSection({ step, requestId, canEdit, steps }: { step: StepView; re
         <CardBody>
           {step.kind === "strategy" && <StrategyBlock s={step.output as Strategy} />}
           {step.kind === "advice" && <AdviceBlock a={step.output as Advice} />}
-          {step.kind === "posts" && <div className="grid gap-4 xl:grid-cols-2">{(step.output as { posts: Post[] }).posts.map((p, i) => <PostCard key={i} post={p} />)}</div>}
-          {step.kind === "reels" && <div className="space-y-4">{(step.output as { reels: Reel[] }).reels.map((r, i) => <ReelCard key={i} reel={r} />)}</div>}
+          {step.kind === "posts" && <div className="grid gap-4 xl:grid-cols-2">{(step.output as { posts: Post[] }).posts.map((p, i) => <PostCard key={i} post={(lib(i)?.data as Post) ?? p} editId={lib(i)?.id} canEdit={canEdit} />)}</div>}
+          {step.kind === "reels" && <div className="space-y-4">{(step.output as { reels: Reel[] }).reels.map((r, i) => <ReelCard key={i} reel={(lib(i)?.data as Reel) ?? r} editId={lib(i)?.id} canEdit={canEdit} />)}</div>}
           {step.kind === "offers" && <OffersBlock offers={(step.output as { offers: Offer[] }).offers} />}
           {step.kind === "calendar" && <CalendarBlock cal={step.output as CalendarOutput} steps={steps} />}
 
@@ -203,7 +206,7 @@ function ResultSection({ step, requestId, canEdit, steps }: { step: StepView; re
                 <Button size="sm" variant="secondary" onClick={() => review("changes_requested")} disabled={pending}>Request changes</Button>
               )}
               {step.review_status === "changes_requested" && (
-                <span className="text-xs text-muted">Noted. Editing and regenerating individual items arrive with the Content Studio (Phase 5).</span>
+                <span className="text-xs text-muted">{step.kind === "posts" || step.kind === "reels" ? "Use Edit on any item to change it yourself, or regenerate it with AI." : "Noted. You can ask the AI Assistant for a new version."}</span>
               )}
             </div>
           )}
@@ -227,7 +230,12 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
 const PLATFORM_LABEL: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", linkedin: "LinkedIn" };
 const label = (s: string) => s.replace(/_/g, " ");
 
-function PostCard({ post }: { post: Post }) {
+function EditLink({ id, canEdit }: { id?: string; canEdit: boolean }) {
+  if (!id) return null;
+  return <a href={`/content/${id}`} className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-brand hover:bg-brand-soft"><PenLine className="h-3.5 w-3.5" /> {canEdit ? "Edit" : "Open"}</a>;
+}
+
+function PostCard({ post, editId, canEdit }: { post: Post; editId?: string; canEdit: boolean }) {
   const captionWithTags = `${post.caption}\n\n${post.hashtags.map((h) => "#" + h).join(" ")}`;
   return (
     <article className="flex flex-col rounded-xl border border-border p-4" data-testid="post-card">
@@ -235,6 +243,7 @@ function PostCard({ post }: { post: Post }) {
         <Badge tone="brand">Day {post.day}</Badge>
         <Badge tone="info">{PLATFORM_LABEL[post.platform] ?? post.platform}</Badge>
         <Badge className="capitalize">{label(post.content_type)}</Badge>
+        <span className="ml-auto"><EditLink id={editId} canEdit={canEdit} /></span>
       </div>
       <h3 className="font-semibold">{post.headline}</h3>
       <p className="mt-1.5 whitespace-pre-line text-sm">{post.body}</p>
@@ -255,13 +264,14 @@ function PostCard({ post }: { post: Post }) {
   );
 }
 
-function ReelCard({ reel }: { reel: Reel }) {
+function ReelCard({ reel, editId, canEdit }: { reel: Reel; editId?: string; canEdit: boolean }) {
   return (
     <article className="rounded-xl border border-border p-4" data-testid="reel-card">
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <Badge tone="brand">Day {reel.day}</Badge>
         <Badge tone="info">9:16 · {reel.duration_seconds}s</Badge>
         <Badge tone="warning">Script only, not a video</Badge>
+        <span className="ml-auto"><EditLink id={editId} canEdit={canEdit} /></span>
       </div>
       <h3 className="font-semibold">{reel.title}</h3>
       <p className="mt-1 text-sm"><span className="font-medium">Hook:</span> {reel.hook}</p>

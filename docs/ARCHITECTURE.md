@@ -210,8 +210,8 @@ Roles (enforced in the database, mirrored in the UI):
 | 2 | Supabase Auth (signup/login/reset), onboarding wizard, core schema + RLS + private storage | **Done** |
 | 3 | Brand Profile editing, logo/photo management, multiple businesses + switcher, requests stored in DB, role rules, delete business | **Done** |
 | 4 | Orchestrator, durable step queue with leases, per-step retry, progress + review/approval screen, token tracking | **Done** |
-| 5 | Content Studio: edit, regenerate, download individual items | Next |
-| 6 | Video Studio (storyboards, prompts, provider adapter) + Design Studio | |
+| 5 | Content Studio: library, editor with platform limits, regenerate one item, version history, direct post generation, copy/download/CSV | **Done** |
+| 6 | Video Studio (storyboards, prompts, provider adapter) + Design Studio | Next |
 | 7 | Campaign workspace + calendar (day/week/month, drag-and-drop) | |
 | 8 | Media Library (Storage) + Analytics centre (honest data sources) | |
 | 9 | Meta/LinkedIn official APIs, publishing, automation modes | |
@@ -232,3 +232,12 @@ and what external setup is needed.
 - The calendar step is deterministic (no AI): times are labelled as general recommendations.
 - Writes use the server-only secret key; users can only read results and record approvals through `review_step()`.
 - Without `ANTHROPIC_API_KEY`, requests are saved as "Waiting for AI connection" and nothing is generated.
+
+## 10. Content Studio (Phase 5, as built)
+
+- `content_items`: one row per post / Reel (from campaigns, created in the studio, or duplicated). Status `draft` → `approved`.
+- `content_item_versions`: written by a trigger before every change, with the reason (edit / regenerate / restore). Users can read but never write or delete history.
+- Saves go through `save_content_item()` (runs with the caller's own permissions) so the reason is recorded; a trigger blocks moving items between businesses or changing their origin.
+- Editing an approved item returns it to draft. Approving a section on the review screen approves its items.
+- Regenerate and "Create posts" call Claude with the Brand Profile; usage is recorded in `usage_events` (limit: 10 AI actions per user per minute).
+- CSV export is filtered by the same RLS-protected query and escapes spreadsheet formulas.

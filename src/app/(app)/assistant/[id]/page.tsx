@@ -26,6 +26,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
     .select("id, position, kind, label, status, output, error, review_status, attempts")
     .eq("request_id", id).order("position");
 
+  const { data: items } = await supabase.from("content_items").select("id, step_id, item_index, data, status").eq("request_id", id);
+  const library = Object.fromEntries((items ?? []).map((i) => [`${i.step_id}:${i.item_index}`, { id: i.id, data: i.data, status: i.status }]));
   const membership = ctx.businesses.find((b) => b.id === req.business_id);
   const s = statusOf(req.status);
   const title = req.title || req.prompt;
@@ -40,6 +42,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       <RunView
         request={{ id: req.id, prompt: req.prompt, status: req.status, summary: (req.plan as { summary_for_owner?: string } | null)?.summary_for_owner ?? null }}
         steps={(steps ?? []) as StepView[]}
+        library={library}
         canEdit={can(membership?.role, "editor")}
         aiConfigured={isAiConfigured()}
       />

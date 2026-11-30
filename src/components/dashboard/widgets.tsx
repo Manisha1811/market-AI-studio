@@ -146,9 +146,10 @@ export function PipelineCards({ data }: { data: PipelineData }) {
     title: "Generated content", icon: FileText, count: data.generated.posts + data.generated.reels,
     list: data.generated.requests, summary: `${data.generated.posts} post${data.generated.posts === 1 ? "" : "s"} and ${data.generated.reels} Reel script${data.generated.reels === 1 ? "" : "s"} created`,
     empty: "No content yet", desc: "Posts, captions and Reel scripts will collect here.",
-    cta: <LinkButton href="/assistant" size="sm" variant="secondary">AI Assistant</LinkButton>,
+    cta: <LinkButton href="/content" size="sm" variant="secondary">Content Studio</LinkButton>,
+    hrefBase: "/content/",
   };
-  type CardSpec = { title: string; icon: typeof Inbox; count: number; list: { id: string; title: string }[]; summary?: string; empty: string; desc: string; cta: React.ReactNode };
+  type CardSpec = { title: string; icon: typeof Inbox; count: number; list: { id: string; title: string }[]; summary?: string; empty: string; desc: string; cta: React.ReactNode; hrefBase?: string };
   const cards: CardSpec[] = [
     pendingCard,
     generatedCard,
@@ -168,7 +169,7 @@ export function PipelineCards({ data }: { data: PipelineData }) {
                   {c.summary && <p className="text-sm text-muted">{c.summary}</p>}
                   <ul className="divide-y divide-border">
                     {c.list.slice(0, 4).map((r) => (
-                      <li key={r.id}><Link href={`/assistant/${r.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-brand"><span className="truncate">{r.title}</span><ArrowRight className="h-4 w-4 shrink-0 text-subtle" /></Link></li>
+                      <li key={r.id}><Link href={`${c.hrefBase ?? "/assistant/"}${r.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-brand"><span className="truncate">{r.title}</span><ArrowRight className="h-4 w-4 shrink-0 text-subtle" /></Link></li>
                     ))}
                   </ul>
                 </div>

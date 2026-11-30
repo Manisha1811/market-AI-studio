@@ -25,7 +25,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const page = navFor(pathname);
   const onAssistantPage = pathname.startsWith("/assistant");
   // Pages with a sticky action bar at the bottom: lift the button above it so it never covers Save.
-  const hasBottomBar = pathname === "/brand/edit";
+  const hasBottomBar = pathname === "/brand/edit" || /^\/content\/[0-9a-f-]{36}$/.test(pathname);
 
   const open = useCallback((prefill?: string) => {
     if (prefill) setDraft(prefill);

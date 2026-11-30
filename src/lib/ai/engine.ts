@@ -81,6 +81,10 @@ export async function advanceRequest(requestId: string, budgetMs = 240_000) {
         return;
       }
       if (step.kind === "plan") await createStepsFromPlan(admin, req, result.output as Plan);
+      if (step.kind === "posts" || step.kind === "reels") {
+        const { error: mErr } = await admin.rpc("materialize_step_content", { p_step_id: step.id });
+        if (mErr) console.error("[engine] could not add items to the content library", mErr.message);
+      }
     } catch (e) {
       const err = e instanceof EngineError ? e : new EngineError("Something unexpected went wrong in this step. Please retry.", true, String(e));
       console.error(`[engine] ${requestId} step ${step.position} ${step.kind} failed (attempt ${step.attempts}): ${err.detail ?? err.message}`);
