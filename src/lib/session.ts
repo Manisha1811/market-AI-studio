@@ -29,8 +29,11 @@ export type BrandProfileRow = {
   logo_asset_id: string | null;
 };
 
+export type BusinessListItem = { id: string; name: string; business_type: string; role: string };
+
 export type AppContext = {
   user: { id: string; email: string; fullName: string | null };
+  businesses: BusinessListItem[];
   business: (BusinessRow & { role: string }) | null;
   brand: BrandProfileRow | null;
   logoUrl: string | null;
@@ -73,6 +76,7 @@ export const getAppContext = cache(async (): Promise<AppContext | null> => {
 
   return {
     user: { id: user.id, email: user.email ?? "", fullName: profile?.full_name ?? null },
+    businesses: list.map((b) => ({ id: b.id, name: b.name, business_type: b.business_type, role: b.role })),
     business,
     brand,
     logoUrl,
@@ -83,4 +87,11 @@ export function initials(name: string | null, email: string) {
   const src = (name || email.split("@")[0] || "?").trim();
   const parts = src.split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+}
+
+const RANK = { viewer: 0, editor: 1, admin: 2, owner: 3 } as const;
+export type Role = keyof typeof RANK;
+/** UI convenience only; the database enforces the same rules with RLS. */
+export function can(role: string | undefined, min: Role) {
+  return role !== undefined && role in RANK && RANK[role as Role] >= RANK[min];
 }

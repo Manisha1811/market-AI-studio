@@ -2,12 +2,15 @@ import { CheckCircle2 } from "lucide-react";
 import { DashboardHero } from "@/components/dashboard/hero";
 import { GettingStarted, Performance, PipelineCards, RecentActivity, Recommendations } from "@/components/dashboard/widgets";
 import { getAppContext } from "@/lib/session";
+import { listRequests } from "@/lib/actions/requests";
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [ctx, sp] = await Promise.all([getAppContext(), searchParams]);
+  const recent = await listRequests(ctx!.business!.id, 4);
   const notice = sp.welcome
     ? `Welcome to MarketAI! ${ctx?.business?.name ?? "Your business"} is all set up. Tell MarketAI what you'd like to grow.`
-    : sp.password === "updated" ? "Your password has been updated." : null;
+    : sp.password === "updated" ? "Your password has been updated."
+    : sp.deleted ? "The business was deleted." : sp.saved ? "Your Brand Profile has been saved." : null;
 
   return (
     <div className="space-y-6">
@@ -19,11 +22,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <DashboardHero />
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Recommendations />
-        <GettingStarted brandDone={Boolean(ctx?.brand)} />
+        <GettingStarted brandDone={Boolean(ctx?.brand)} hasRequest={recent.length > 0} />
       </div>
       <PipelineCards />
       <div className="grid gap-6 lg:grid-cols-2">
-        <RecentActivity />
+        <RecentActivity items={recent} />
         <Performance />
       </div>
     </div>

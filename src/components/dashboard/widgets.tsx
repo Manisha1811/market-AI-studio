@@ -12,7 +12,7 @@ import { Button, LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useAssistant } from "@/components/layout/assistant-dock";
 import { upcomingOccasions, type Occasion } from "@/lib/occasions";
-import { loadRequests, type SavedRequest } from "@/lib/requests";
+import type { RequestRow } from "@/lib/actions/requests";
 
 export function Recommendations() {
   const assistant = useAssistant();
@@ -61,10 +61,7 @@ export function Recommendations() {
   );
 }
 
-export function GettingStarted({ brandDone }: { brandDone: boolean }) {
-  const [hasRequest, setHasRequest] = useState(false);
-  useEffect(() => setHasRequest(loadRequests().length > 0), []);
-
+export function GettingStarted({ brandDone, hasRequest }: { brandDone: boolean; hasRequest: boolean }) {
   const steps = [
     { label: "Set up your Brand Profile", hint: brandDone ? "Saved. MarketAI will use it automatically" : "Tell MarketAI about your business", href: brandDone ? "/brand" : "/onboarding", done: brandDone },
     { label: "Ask MarketAI for your first campaign", hint: "Try one of the suggestions above", href: "/assistant", done: hasRequest },
@@ -105,27 +102,22 @@ export function GettingStarted({ brandDone }: { brandDone: boolean }) {
   );
 }
 
-export function RecentActivity() {
-  const [items, setItems] = useState<SavedRequest[] | null>(null);
-  useEffect(() => setItems(loadRequests().slice(0, 4)), []);
-
+export function RecentActivity({ items }: { items: RequestRow[] }) {
   return (
     <Card>
       <CardHeader
         icon={<Activity className="h-4 w-4" />}
         title="Recent AI activity"
-        action={items?.length ? <LinkButton href="/assistant" variant="ghost" size="sm">View all</LinkButton> : undefined}
+        action={items.length ? <LinkButton href="/assistant" variant="ghost" size="sm">View all</LinkButton> : undefined}
       />
       <CardBody>
-        {items === null ? (
-          <div className="h-20 animate-pulse rounded-xl bg-surface-2" />
-        ) : items.length === 0 ? (
+        {items.length === 0 ? (
           <EmptyState icon={<Sparkles className="h-5 w-5" />} title="No activity yet" description="Your requests to MarketAI will appear here." />
         ) : (
           <ul className="divide-y divide-border">
             {items.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
-                <span className="truncate text-sm">{r.text}</span>
+                <span className="truncate text-sm">{r.prompt}</span>
                 <Badge tone="warning" className="shrink-0">Saved</Badge>
               </li>
             ))}

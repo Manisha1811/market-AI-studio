@@ -1,29 +1,25 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Globe, Instagram, Facebook, MapPin, Languages, Pencil } from "lucide-react";
+import { Globe, Instagram, Facebook, MapPin, Languages, Pencil, CheckCircle2 } from "lucide-react";
+import { LinkButton } from "@/components/ui/button";
+import { can } from "@/lib/session";
+import { getBrandPhotos } from "@/lib/brand-assets";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getAppContext } from "@/lib/session";
 import { businessTypeLabel } from "@/lib/options";
-import { createClient } from "@/lib/supabase/server";
-import { BRAND_BUCKET } from "@/lib/supabase/env";
 
 export const metadata: Metadata = { title: "Brand Profile" };
 
-export default async function BrandPage() {
+export default async function BrandPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const ctx = (await getAppContext())!;
+  const justSaved = (await searchParams).saved === "1";
   const b = ctx.business!;
   const brand = ctx.brand;
 
-  const supabase = await createClient();
-  const { data: photoRows } = await supabase
-    .from("assets").select("id, storage_path, file_name").eq("business_id", b.id).eq("kind", "photo")
-    .order("created_at", { ascending: true }).limit(12);
-  const signed = photoRows?.length
-    ? (await supabase.storage.from(BRAND_BUCKET).createSignedUrls(photoRows.map((p) => p.storage_path), 3600)).data ?? []
-    : [];
-  const photos = (photoRows ?? []).map((p, i) => ({ ...p, url: signed[i]?.signedUrl ?? null }));
+  const photos = await getBrandPhotos(b.id);
+  const editable = can(b.role, "editor");
 
   return (
     <>
@@ -31,8 +27,15 @@ export default async function BrandPage() {
         title="Brand Profile"
         description="Everything MarketAI knows about your business. It's used automatically every time MarketAI creates something."
         crumbs={[{ label: "Home", href: "/" }, { label: "Brand Profile" }]}
-        actions={<Badge tone="warning"><Pencil className="h-3 w-3" /> Editing arrives in Phase 3</Badge>}
+        actions={editable
+          ? <LinkButton href="/brand/edit"><Pencil className="h-4 w-4" /> Edit profile</LinkButton>
+          : <Badge>View only</Badge>}
       />
+      {justSaved && (
+        <div role="status" className="mb-6 flex items-center gap-3 rounded-2xl bg-success-soft px-4 py-3 text-sm font-medium text-success">
+          <CheckCircle2 className="h-5 w-5" /> Your Brand Profile has been saved.
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <Card>
@@ -99,12 +102,12 @@ export default async function BrandPage() {
                   {photos.map((p) => (
                     <li key={p.id} className="aspect-square overflow-hidden rounded-lg bg-surface-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {p.url && <img src={p.url} alt={p.file_name} className="h-full w-full object-cover" />}
+                      {p.url && <img src={p.url} alt={p.fileName} className="h-full w-full object-cover" />}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted">No photos yet. You&apos;ll be able to add them in the Media Library (Phase 8).</p>
+                <p className="text-sm text-muted">No photos yet.{editable && <> <a href="/brand/edit" className="font-medium text-brand hover:underline">Add some</a></>}</p>
               )}
             </CardBody>
           </Card>

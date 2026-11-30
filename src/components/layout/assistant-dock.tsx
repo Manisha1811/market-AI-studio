@@ -6,6 +6,7 @@ import { Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NAV, navFor } from "@/lib/nav";
 import { PromptBox } from "./prompt-box";
+import { cn } from "@/lib/utils";
 
 type Ctx = { open: (prefill?: string) => void; close: () => void };
 const AssistantContext = createContext<Ctx | null>(null);
@@ -23,6 +24,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const page = navFor(pathname);
   const onAssistantPage = pathname.startsWith("/assistant");
+  // Pages with a sticky action bar at the bottom: lift the button above it so it never covers Save.
+  const hasBottomBar = pathname === "/brand/edit";
 
   const open = useCallback((prefill?: string) => {
     if (prefill) setDraft(prefill);
@@ -46,7 +49,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       {!onAssistantPage && !isOpen && (
         <Button
           onClick={() => open()}
-          className="fixed bottom-5 right-5 z-40 h-14 rounded-full px-5 shadow-float"
+          className={cn("fixed right-5 z-40 h-14 rounded-full px-5 shadow-float", hasBottomBar ? "bottom-24" : "bottom-5")}
           aria-label="Ask MarketAI"
         >
           <Sparkles className="h-5 w-5" />

@@ -108,6 +108,7 @@ All tables carry `business_id`; RLS allows access only to members of that busine
 | `business_members` | user ↔ business with role: `owner`, `admin`, `editor`, `viewer` |
 | `brand_profiles` | description, audience, colours, personality, goals, logo asset |
 | `assets` | media library: storage path, kind (photo/logo/video/generated), tags |
+| `ai_requests` | what the owner asked for (Phase 3); status `awaiting_engine` until Phase 4 |
 | `ai_runs` | one user request → status, goal, plan JSON, token usage |
 | `ai_steps` | each step of a run: tool, input, output, status, error, attempts |
 | `content_items` | post/reel/design/story: platform, headline, body, caption, CTA, hashtags, visual brief, status |
@@ -178,6 +179,16 @@ automation**.
 
 ## 7. Security
 
+Roles (enforced in the database, mirrored in the UI):
+
+| Role | Can |
+|---|---|
+| viewer | read everything in the business |
+| editor | + edit brand profile, upload/remove media, send requests |
+| admin | + edit business details (name, type, location, links) |
+| owner | + delete the business |
+
+
 - Supabase RLS on every table; service-role key used only in server code.
 - Inputs validated with zod on client and server.
 - Rate limiting per user and per IP on AI and auth routes.
@@ -197,8 +208,8 @@ automation**.
 |---|---|---|
 | 1 | Design system, app shell, sidebar, universal assistant dock, Home dashboard | **Done** |
 | 2 | Supabase Auth (signup/login/reset), onboarding wizard, core schema + RLS + private storage | **Done** |
-| 3 | Brand Profile editing, multiple businesses + switcher, requests stored in DB | Next |
-| 4 | Orchestrator, background jobs, run progress + review screen | |
+| 3 | Brand Profile editing, logo/photo management, multiple businesses + switcher, requests stored in DB, role rules, delete business | **Done** |
+| 4 | Orchestrator, background jobs, run progress + review screen | Next |
 | 5 | Content Studio (posts, captions, hashtags, per-platform formatting) | |
 | 6 | Video Studio (storyboards, prompts, provider adapter) + Design Studio | |
 | 7 | Campaign workspace + calendar (day/week/month, drag-and-drop) | |

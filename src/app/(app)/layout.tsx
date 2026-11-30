@@ -13,7 +13,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!ctx) redirect("/login");
   if (!ctx.business) redirect("/onboarding");
 
-  const business = { name: ctx.business.name, type: businessTypeLabel(ctx.business.business_type), logoUrl: ctx.logoUrl };
+  const business = {
+    id: ctx.business.id,
+    name: ctx.business.name,
+    type: businessTypeLabel(ctx.business.business_type),
+    logoUrl: ctx.logoUrl,
+    all: ctx.businesses.map((b) => ({ id: b.id, name: b.name, type: businessTypeLabel(b.business_type) })),
+  };
   const account = { name: ctx.user.fullName, email: ctx.user.email, initials: initials(ctx.user.fullName, ctx.user.email) };
 
   return (

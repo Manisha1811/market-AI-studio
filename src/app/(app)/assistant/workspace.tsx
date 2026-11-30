@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Sparkles, Clock, Trash2, Check } from "lucide-react";
+import { Sparkles, Clock, Trash2, Check, Loader2 } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PromptBox } from "@/components/layout/prompt-box";
-import { clearRequests, loadRequests, saveRequest, validateRequest, type SavedRequest } from "@/lib/requests";
+import { clearLegacyRequests, loadLegacyRequests, validateRequest } from "@/lib/requests";
+import { clearMyRequestsAction, createRequestAction, importLocalRequestsAction, type RequestRow } from "@/lib/actions/requests";
 
 const WORKFLOW = [
   "Understand your goal",
@@ -25,36 +26,49 @@ const WORKFLOW = [
   "Ask for your approval",
 ];
 
-export function AssistantWorkspace() {
+export function AssistantWorkspace({ initial, userId, canWrite, businessName }: { initial: RequestRow[]; userId: string; canWrite: boolean; businessName: string }) {
   const params = useSearchParams();
   const router = useRouter();
-  const [requests, setRequests] = useState<SavedRequest[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [requests, setRequests] = useState<RequestRow[]>(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
   const handled = useRef<string | null>(null);
+  const loaded = true;
 
+  useEffect(() => setRequests(initial), [initial]);
+
+  // Move requests typed before accounts existed (stored in this browser) into the account, once.
   useEffect(() => {
-    setRequests(loadRequests());
-    setLoaded(true);
-  }, []);
+    const legacy = loadLegacyRequests();
+    if (!legacy.length || !canWrite) return;
+    importLocalRequestsAction(legacy).then((r) => { if (r.ok) { clearLegacyRequests(); router.refresh(); } });
+  }, [canWrite, router, userId]);
 
   // A request arriving from Home or the assistant dock (?q=...) is saved once, then removed from the URL.
   useEffect(() => {
     const q = params.get("q");
     if (!q || handled.current === q) return;
     handled.current = q;
-    if (!validateRequest(q)) add(q);
     router.replace("/assistant", { scroll: false });
+    if (!validateRequest(q)) add(q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
   function add(text: string) {
-    const req = saveRequest(text);
-    setRequests((prev) => [req, ...prev.filter((r) => r.id !== req.id)].slice(0, 50));
+    setError(null);
+    startTransition(async () => {
+      const r = await createRequestAction(text);
+      if (r.ok) setRequests((prev) => [r.request, ...prev.filter((x) => x.id !== r.request.id)]);
+      else setError(r.message);
+    });
   }
 
   function clearAll() {
-    clearRequests();
-    setRequests([]);
+    startTransition(async () => {
+      const r = await clearMyRequestsAction();
+      if (r.ok) { setRequests((prev) => prev.filter(() => false)); router.refresh(); }
+      else setError("We couldn't clear your requests. Please try again.");
+    });
   }
 
   return (
@@ -62,7 +76,13 @@ export function AssistantWorkspace() {
       <div className="space-y-6">
         <Card>
           <CardBody>
-            <PromptBox onSubmit={add} placeholder="e.g. Promote my restaurant for the next seven days" />
+            {canWrite ? (
+              <PromptBox onSubmit={add} placeholder="e.g. Promote my restaurant for the next seven days" />
+            ) : (
+              <p className="text-sm text-muted">You have view-only access to {businessName}. Ask an owner or admin for editor access to send requests.</p>
+            )}
+            {pending && <p className="mt-2 flex items-center gap-2 text-sm text-muted" role="status"><Loader2 className="h-4 w-4 animate-spin" /> Saving…</p>}
+            {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
           </CardBody>
         </Card>
 
@@ -70,8 +90,8 @@ export function AssistantWorkspace() {
           <div className="flex items-center justify-between">
             <h2 id="requests-heading" className="text-sm font-semibold">Your requests</h2>
             {requests.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={clearAll}>
-                <Trash2 className="h-4 w-4" /> Clear
+              <Button variant="ghost" size="sm" onClick={clearAll} disabled={pending}>
+                <Trash2 className="h-4 w-4" /> Clear mine
               </Button>
             )}
           </div>
@@ -88,17 +108,17 @@ export function AssistantWorkspace() {
             {requests.map((r) => (
               <li key={r.id} className="animate-fade-up space-y-2">
                 <div className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-brand-ink">
-                  {r.text}
+                  {r.prompt}
                 </div>
                 <div className="max-w-[90%] rounded-2xl rounded-bl-md border border-border bg-surface px-4 py-3 text-sm">
                   <div className="mb-1 flex items-center gap-2">
                     <Badge tone="warning">Awaiting integration</Badge>
                     <span className="text-xs text-subtle">
-                      {new Date(r.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                      {new Date(r.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                     </span>
                   </div>
                   <p className="text-muted">
-                    I&apos;ve saved this request. The AI engine is switched on in Phase 4; until then I can&apos;t
+                    I&apos;ve saved this request to your account. The AI engine is switched on in Phase 4; until then I can&apos;t
                     generate content, and I won&apos;t pretend to. Your request will be here when it&apos;s ready.
                   </p>
                 </div>
@@ -106,7 +126,7 @@ export function AssistantWorkspace() {
             ))}
           </ul>
           {requests.length > 0 && (
-            <p className="text-xs text-subtle">Saved in this browser only for now. Your account will store them from Phase 3.</p>
+            <p className="text-xs text-subtle">Saved to {businessName}. Everyone on your team sees the same list.</p>
           )}
         </section>
       </div>
