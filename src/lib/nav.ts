@@ -67,4 +67,4 @@ export function navFor(pathname: string): NavItem {
   return NAV.slice(1).find((n) => pathname === n.href || pathname.startsWith(n.href + "/")) ?? NAV[0];
 }
 
-export const CURRENT_PHASE = 1;
+export const CURRENT_PHASE = 2;

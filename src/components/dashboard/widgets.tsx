@@ -61,12 +61,12 @@ export function Recommendations() {
   );
 }
 
-export function GettingStarted() {
+export function GettingStarted({ brandDone }: { brandDone: boolean }) {
   const [hasRequest, setHasRequest] = useState(false);
   useEffect(() => setHasRequest(loadRequests().length > 0), []);
 
   const steps = [
-    { label: "Set up your Brand Profile", hint: "Sign-up and onboarding arrive in Phase 2", href: "/brand", done: false },
+    { label: "Set up your Brand Profile", hint: brandDone ? "Saved. MarketAI will use it automatically" : "Tell MarketAI about your business", href: brandDone ? "/brand" : "/onboarding", done: brandDone },
     { label: "Ask MarketAI for your first campaign", hint: "Try one of the suggestions above", href: "/assistant", done: hasRequest },
     { label: "Connect Instagram & Facebook", hint: "Official publishing arrives in Phase 9", href: "/settings", done: false },
   ];

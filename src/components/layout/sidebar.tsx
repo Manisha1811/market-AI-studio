@@ -46,26 +46,35 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function Sidebar() {
+export type BusinessSummary = { name: string; type: string; logoUrl: string | null };
+
+export function Sidebar({ business }: { business: BusinessSummary }) {
   return (
     <div className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block">
       <aside className="sticky top-0 flex h-screen flex-col">
         <div className="px-6 py-5"><Logo /></div>
         <SidebarNav />
-        <BusinessChip />
+        <BusinessChip business={business} />
       </aside>
     </div>
   );
 }
 
-function BusinessChip() {
+export function BusinessChip({ business, onNavigate }: { business: BusinessSummary; onNavigate?: () => void }) {
   return (
-    <div className="m-3 rounded-xl border border-border bg-surface-2/60 p-3">
-      <p className="text-xs text-muted">Business</p>
-      <p className="mt-0.5 truncate text-sm font-medium">Not set up yet</p>
-      <Link href="/brand" className="mt-1 inline-block text-xs font-medium text-brand hover:underline">
-        Set up your Brand Profile
-      </Link>
-    </div>
+    <Link href="/brand" onClick={onNavigate} className="m-3 flex items-center gap-3 rounded-xl border border-border bg-surface-2/60 p-3 transition-colors hover:border-brand/50">
+      {business.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={business.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-surface object-contain" />
+      ) : (
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand text-sm font-bold text-brand-ink">
+          {business.name[0]?.toUpperCase()}
+        </span>
+      )}
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium" data-testid="business-name">{business.name}</span>
+        <span className="block truncate text-xs text-muted">{business.type}</span>
+      </span>
+    </Link>
   );
 }

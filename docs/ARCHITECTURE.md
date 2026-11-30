@@ -189,11 +189,15 @@ automation**.
 
 ## 8. Phase plan
 
+> Phase 2 pulled the core tables (`profiles`, `businesses`, `business_members`,
+> `brand_profiles`, `assets`) forward from Phase 3, because onboarding has to save
+> somewhere real. See `supabase/migrations/`.
+
 | Phase | Delivers | Status |
 |---|---|---|
 | 1 | Design system, app shell, sidebar, universal assistant dock, Home dashboard | **Done** |
-| 2 | Supabase Auth (signup/login/reset), onboarding wizard | Next |
-| 3 | Database schema, RLS, Brand Profile editing, multiple businesses | |
+| 2 | Supabase Auth (signup/login/reset), onboarding wizard, core schema + RLS + private storage | **Done** |
+| 3 | Brand Profile editing, multiple businesses + switcher, requests stored in DB | Next |
 | 4 | Orchestrator, background jobs, run progress + review screen | |
 | 5 | Content Studio (posts, captions, hashtags, per-platform formatting) | |
 | 6 | Video Studio (storyboards, prompts, provider adapter) + Design Studio | |

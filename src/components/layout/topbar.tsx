@@ -2,14 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Menu, X, Bell, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { Menu, X, Bell, Sparkles, LogOut, Store } from "lucide-react";
+import { signOutAction } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { navFor } from "@/lib/nav";
 import { Logo } from "./logo";
-import { SidebarNav } from "./sidebar";
+import { SidebarNav, BusinessChip, type BusinessSummary } from "./sidebar";
 import { useAssistant } from "./assistant-dock";
 
-export function Topbar() {
+export type AccountSummary = { name: string | null; email: string; initials: string };
+
+export function Topbar({ account, business }: { account: AccountSummary; business: BusinessSummary }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const current = navFor(pathname);
@@ -40,13 +44,7 @@ export function Topbar() {
             <Sparkles className="h-4 w-4 text-brand" /> Ask MarketAI
           </Button>
           <NotificationsButton />
-          <span
-            className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-surface-2 text-sm font-semibold text-muted"
-            title="Sign-in arrives in Phase 2"
-            aria-label="Account (sign-in arrives in Phase 2)"
-          >
-            ?
-          </span>
+          <AccountMenu account={account} />
         </div>
       </header>
 
@@ -61,6 +59,7 @@ export function Topbar() {
               </Button>
             </div>
             <SidebarNav onNavigate={() => setOpen(false)} />
+            <BusinessChip business={business} onNavigate={() => setOpen(false)} />
           </div>
         </div>
       )}
@@ -83,6 +82,43 @@ function NotificationsButton() {
             <p className="mt-1 text-sm text-muted">
               You&apos;ll be told here when MarketAI finishes work or needs your approval.
             </p>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function AccountMenu({ account }: { account: AccountSummary }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative ml-1">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label="Account menu"
+        className="grid h-9 w-9 place-items-center rounded-full bg-brand text-sm font-semibold text-brand-ink"
+      >
+        {account.initials}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} aria-hidden />
+          <div className="absolute right-0 z-20 mt-2 w-64 animate-fade-up rounded-xl border border-border bg-surface p-1.5 shadow-float">
+            <div className="px-3 py-2.5">
+              <p className="truncate text-sm font-medium">{account.name ?? "Your account"}</p>
+              <p className="truncate text-xs text-muted">{account.email}</p>
+            </div>
+            <div className="my-1 h-px bg-border" />
+            <Link href="/brand" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-surface-2">
+              <Store className="h-4 w-4 text-muted" /> Brand Profile
+            </Link>
+            <form action={signOutAction}>
+              <button type="submit" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2">
+                <LogOut className="h-4 w-4 text-muted" /> Sign out
+              </button>
+            </form>
           </div>
         </>
       )}
