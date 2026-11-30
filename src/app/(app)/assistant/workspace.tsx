@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles, Clock, Trash2, Check, Loader2 } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { statusOf } from "@/lib/ai/status";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PromptBox } from "@/components/layout/prompt-box";
@@ -36,6 +38,12 @@ export function AssistantWorkspace({ initial, userId, canWrite, businessName }: 
   const loaded = true;
 
   useEffect(() => setRequests(initial), [initial]);
+  const anyActive = requests.some((r) => r.status === "queued" || r.status === "running");
+  useEffect(() => {
+    if (!anyActive) return;
+    const t = setInterval(() => router.refresh(), 4000);
+    return () => clearInterval(t);
+  }, [anyActive, router]);
 
   // Move requests typed before accounts existed (stored in this browser) into the account, once.
   useEffect(() => {
@@ -58,8 +66,10 @@ export function AssistantWorkspace({ initial, userId, canWrite, businessName }: 
     setError(null);
     startTransition(async () => {
       const r = await createRequestAction(text);
-      if (r.ok) setRequests((prev) => [r.request, ...prev.filter((x) => x.id !== r.request.id)]);
-      else setError(r.message);
+      if (r.ok) {
+        setRequests((prev) => [r.request, ...prev.filter((x) => x.id !== r.request.id)]);
+        router.push(`/assistant/${r.request.id}`);
+      } else setError(r.message);
     });
   }
 
@@ -104,26 +114,22 @@ export function AssistantWorkspace({ initial, userId, canWrite, businessName }: 
             />
           )}
 
-          <ul className="space-y-3">
-            {requests.map((r) => (
-              <li key={r.id} className="animate-fade-up space-y-2">
-                <div className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-brand-ink">
-                  {r.prompt}
-                </div>
-                <div className="max-w-[90%] rounded-2xl rounded-bl-md border border-border bg-surface px-4 py-3 text-sm">
-                  <div className="mb-1 flex items-center gap-2">
-                    <Badge tone="warning">Awaiting integration</Badge>
-                    <span className="text-xs text-subtle">
-                      {new Date(r.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                    </span>
-                  </div>
-                  <p className="text-muted">
-                    I&apos;ve saved this request to your account. The AI engine is switched on in Phase 4; until then I can&apos;t
-                    generate content, and I won&apos;t pretend to. Your request will be here when it&apos;s ready.
-                  </p>
-                </div>
-              </li>
-            ))}
+          <ul className="space-y-2.5">
+            {requests.map((r) => {
+              const st = statusOf(r.status);
+              return (
+                <li key={r.id} className="animate-fade-up">
+                  <Link href={`/assistant/${r.id}`} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-brand/50 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{r.title || r.prompt}</p>
+                      {r.title && <p className="truncate text-sm text-muted">“{r.prompt}”</p>}
+                      <p className="mt-0.5 text-xs text-subtle">{new Date(r.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p>
+                    </div>
+                    <Badge tone={st.tone} className="w-fit shrink-0">{st.active && <Loader2 className="h-3 w-3 animate-spin" />}{st.label}</Badge>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
           {requests.length > 0 && (
             <p className="text-xs text-subtle">Saved to {businessName}. Everyone on your team sees the same list.</p>
@@ -135,8 +141,8 @@ export function AssistantWorkspace({ initial, userId, canWrite, businessName }: 
         <Card className="lg:sticky lg:top-24">
           <CardHeader
             icon={<Clock className="h-4 w-4" />}
-            title="What MarketAI will do"
-            description="One sentence from you starts this whole workflow (from Phase 4)."
+            title="What MarketAI does"
+            description="One sentence from you starts this whole workflow."
           />
           <CardBody>
             <ol className="space-y-2.5">

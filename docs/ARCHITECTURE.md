@@ -209,8 +209,8 @@ Roles (enforced in the database, mirrored in the UI):
 | 1 | Design system, app shell, sidebar, universal assistant dock, Home dashboard | **Done** |
 | 2 | Supabase Auth (signup/login/reset), onboarding wizard, core schema + RLS + private storage | **Done** |
 | 3 | Brand Profile editing, logo/photo management, multiple businesses + switcher, requests stored in DB, role rules, delete business | **Done** |
-| 4 | Orchestrator, background jobs, run progress + review screen | Next |
-| 5 | Content Studio (posts, captions, hashtags, per-platform formatting) | |
+| 4 | Orchestrator, durable step queue with leases, per-step retry, progress + review/approval screen, token tracking | **Done** |
+| 5 | Content Studio: edit, regenerate, download individual items | Next |
 | 6 | Video Studio (storyboards, prompts, provider adapter) + Design Studio | |
 | 7 | Campaign workspace + calendar (day/week/month, drag-and-drop) | |
 | 8 | Media Library (Storage) + Analytics centre (honest data sources) | |
@@ -220,3 +220,15 @@ Roles (enforced in the database, mirrored in the UI):
 Every phase ends with: run the app, test the new features, fix errors, check
 mobile, verify database permissions, and a plain-English summary of what's done
 and what external setup is needed.
+
+---
+
+## 9. How the AI engine runs (Phase 4, as built)
+
+- `ai_requests` = what the owner asked; `ai_steps` = ordered steps (plan → strategy/advice → posts (≤7 per step) → reels (≤3 per step) → calendar → offers).
+- Model: `claude-opus-5-5` with structured outputs (Zod schemas in `src/lib/ai/schemas.ts`) and server-side refusal fallbacks.
+- Triggers: the server action that creates a request starts work with `after()`; the progress screen nudges `POST /api/requests/:id/advance` every 20 s while active. Workers claim steps with a 4-minute lease (`claim_next_step`), so duplicate triggers are harmless and crashed work resumes.
+- Errors: the SDK retries network/429/5xx twice; the engine retries a step once more for transient or malformed answers; otherwise the step fails with a plain-English message and the owner can retry just that step. Finished steps are never redone.
+- The calendar step is deterministic (no AI): times are labelled as general recommendations.
+- Writes use the server-only secret key; users can only read results and record approvals through `review_step()`.
+- Without `ANTHROPIC_API_KEY`, requests are saved as "Waiting for AI connection" and nothing is generated.

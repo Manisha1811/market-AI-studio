@@ -3,7 +3,7 @@
 Your personal AI marketing manager for restaurants, cafés, hotels and resorts.
 
 - Architecture and phase plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- Status: **Phases 1–3 complete** (design system, dashboard, accounts, onboarding, Brand Profile editing, multiple businesses, secure database)
+- Status: **Phases 1–4 complete** (design system, dashboard, accounts, onboarding, Brand Profile, multiple businesses, AI marketing engine with review & approval)
 
 ## Run locally
 
@@ -25,7 +25,7 @@ Emails sent locally (sign-up confirmation, password reset) are caught at http://
 2. `npx supabase link --project-ref <your-ref>` then `npx supabase db push` (creates tables, security rules and the private `brand-assets` storage bucket).
 3. Supabase dashboard → **Authentication → URL Configuration**: set *Site URL* to your domain and add `https://<your-domain>/auth/callback` to *Redirect URLs*.
 4. Supabase dashboard → **Authentication → Emails → SMTP**: connect an email provider (Supabase's built-in sender is for testing only and heavily rate-limited).
-5. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SITE_URL` in your hosting provider (e.g. Vercel).
+5. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `SUPABASE_SECRET_KEY` and `ANTHROPIC_API_KEY` in your hosting provider (e.g. Vercel). The last two are secret: server-side only.
 
 If the Supabase variables are missing, the app shows a "Connect your database" screen instead of crashing.
 

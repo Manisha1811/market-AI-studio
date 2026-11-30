@@ -7,6 +7,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getAppContext, initials } from "@/lib/session";
 import { businessTypeLabel } from "@/lib/options";
 
+/** Allows background AI work started from server actions to run up to 5 minutes. */
+export const maxDuration = 300;
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (!isSupabaseConfigured) return <SetupRequired />;
   const ctx = await getAppContext();

@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useAssistant } from "@/components/layout/assistant-dock";
 import { upcomingOccasions, type Occasion } from "@/lib/occasions";
 import type { RequestRow } from "@/lib/actions/requests";
+import { statusOf } from "@/lib/ai/status";
 
 export function Recommendations() {
   const assistant = useAssistant();
@@ -117,8 +118,8 @@ export function RecentActivity({ items }: { items: RequestRow[] }) {
           <ul className="divide-y divide-border">
             {items.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
-                <span className="truncate text-sm">{r.prompt}</span>
-                <Badge tone="warning" className="shrink-0">Saved</Badge>
+                <Link href={`/assistant/${r.id}`} className="truncate text-sm hover:text-brand">{r.title || r.prompt}</Link>
+                <Badge tone={statusOf(r.status).tone} className="shrink-0">{statusOf(r.status).label}</Badge>
               </li>
             ))}
           </ul>
@@ -129,24 +130,55 @@ export function RecentActivity({ items }: { items: RequestRow[] }) {
 }
 
 /** Sections that fill up once later phases create real data. No placeholder numbers. */
-export function PipelineCards() {
+export type PipelineData = {
+  pending: { id: string; title: string }[];
+  generated: { posts: number; reels: number; requests: { id: string; title: string }[] };
+};
+
+export function PipelineCards({ data }: { data: PipelineData }) {
   const assistant = useAssistant();
-  const cards = [
-    { title: "Pending approvals", icon: Inbox, empty: "Nothing waiting for you", desc: "When MarketAI creates something, you'll approve it here.", cta: <Button size="sm" variant="secondary" onClick={() => assistant.open("Create today's social media posts")}>Create something</Button> },
-    { title: "Generated content", icon: FileText, empty: "No content yet", desc: "Posts, captions and Reel scripts will collect here.", cta: <LinkButton href="/content" size="sm" variant="secondary">Content Studio</LinkButton> },
-    { title: "Upcoming campaigns", icon: Megaphone, empty: "No campaigns planned", desc: "Ask for a campaign in one sentence.", cta: <Button size="sm" variant="secondary" onClick={() => assistant.open("Create a weekend discount campaign")}>Plan a campaign</Button> },
-    { title: "Scheduled content", icon: CalendarClock, empty: "Nothing scheduled", desc: "Approved content is placed on your calendar automatically.", cta: <LinkButton href="/calendar" size="sm" variant="secondary">Open calendar</LinkButton> },
+  const pendingCard = {
+    title: "Pending approvals", icon: Inbox, count: data.pending.length,
+    list: data.pending, empty: "Nothing waiting for you", desc: "When MarketAI creates something, you'll approve it here.",
+    cta: <Button size="sm" variant="secondary" onClick={() => assistant.open("Create today's social media posts")}>Create something</Button>,
+  };
+  const generatedCard = {
+    title: "Generated content", icon: FileText, count: data.generated.posts + data.generated.reels,
+    list: data.generated.requests, summary: `${data.generated.posts} post${data.generated.posts === 1 ? "" : "s"} and ${data.generated.reels} Reel script${data.generated.reels === 1 ? "" : "s"} created`,
+    empty: "No content yet", desc: "Posts, captions and Reel scripts will collect here.",
+    cta: <LinkButton href="/assistant" size="sm" variant="secondary">AI Assistant</LinkButton>,
+  };
+  type CardSpec = { title: string; icon: typeof Inbox; count: number; list: { id: string; title: string }[]; summary?: string; empty: string; desc: string; cta: React.ReactNode };
+  const cards: CardSpec[] = [
+    pendingCard,
+    generatedCard,
+    { title: "Upcoming campaigns", icon: Megaphone, count: 0, list: [] as { id: string; title: string }[], empty: "No campaigns planned", desc: "Ask for a campaign in one sentence.", cta: <Button size="sm" variant="secondary" onClick={() => assistant.open("Create a weekend discount campaign")}>Plan a campaign</Button> },
+    { title: "Scheduled content", icon: CalendarClock, count: 0, list: [] as { id: string; title: string }[], empty: "Nothing scheduled", desc: "Approved content is placed on your calendar automatically.", cta: <LinkButton href="/calendar" size="sm" variant="secondary">Open calendar</LinkButton> },
   ];
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {cards.map(({ title, icon: Icon, empty, desc, cta }) => (
-        <Card key={title}>
-          <CardHeader icon={<Icon className="h-4 w-4" />} title={title} action={<Badge>0</Badge>} />
-          <CardBody>
-            <EmptyState title={empty} description={desc} action={cta} className="py-6" />
-          </CardBody>
-        </Card>
-      ))}
+      {cards.map((c) => {
+        const Icon = c.icon;
+        return (
+          <Card key={c.title} data-testid={`card-${c.title}`}>
+            <CardHeader icon={<Icon className="h-4 w-4" />} title={c.title} action={<Badge tone={c.count ? "accent" : "neutral"}>{c.count}</Badge>} />
+            <CardBody>
+              {c.list.length ? (
+                <div className="space-y-2">
+                  {c.summary && <p className="text-sm text-muted">{c.summary}</p>}
+                  <ul className="divide-y divide-border">
+                    {c.list.slice(0, 4).map((r) => (
+                      <li key={r.id}><Link href={`/assistant/${r.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-brand"><span className="truncate">{r.title}</span><ArrowRight className="h-4 w-4 shrink-0 text-subtle" /></Link></li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <EmptyState title={c.empty} description={c.desc} action={c.cta} className="py-6" />
+              )}
+            </CardBody>
+          </Card>
+        );
+      })}
     </div>
   );
 }
